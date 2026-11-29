@@ -41,6 +41,13 @@
 				</array>
 			</dict>
 		</array>
+		<!-- Sans ça, Flutter prend le lien de retour du reCAPTCHA
+		     (app-1-…://firebaseauth/link?…) pour une route de l'app : la
+		     navigation part sur l'accueil et l'écran du code SMS est perdu.
+		     L'app n'a pas de liens profonds à elle ; Firebase reçoit
+		     toujours le lien par le plugin firebase_auth. -->
+		<key>FlutterDeepLinkingEnabled</key>
+		<false/>
 		<key>LSRequiresIPhoneOS</key>
 		<true/>
 		<!-- Appels entrants : réveil par push VoIP/silencieux, audio WebRTC en
