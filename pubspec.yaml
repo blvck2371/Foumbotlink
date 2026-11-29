@@ -97,6 +97,7 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.4
+  fake_cloud_firestore: ^4.4.0
 
 # permission_handler_android 14.0.0 (résolu automatiquement par
 # permission_handler ^13.0.1) a un build.gradle.kts cassé : il utilise

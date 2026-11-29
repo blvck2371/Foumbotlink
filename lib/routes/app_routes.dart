@@ -47,6 +47,18 @@ abstract class AppRoutes {
   /// Créer ou modifier sa fiche pro.
   static const directoryEdit = '/annuaire/ma-fiche';
 
+  /// Rubrique Emploi : offres et appels à candidatures des structures.
+  static const jobs = '/emploi';
+
+  /// Une offre (`JobOffer` en argument).
+  static const jobDetail = '/emploi/offre';
+
+  /// Publier une offre — structures certifiées.
+  static const jobCompose = '/emploi/publier';
+
+  /// Les offres de la structure connectée.
+  static const jobMine = '/emploi/mes-offres';
+
   /// Menu Lives : lancer son direct ou entrer dans un live en cours.
   static const lives = '/lives';
 

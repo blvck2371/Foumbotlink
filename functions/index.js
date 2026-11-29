@@ -1281,6 +1281,9 @@ exports.certificationStatus = certification.certificationStatus;
 exports.requestCertification = certification.requestCertification;
 exports.onCertificationDecided = certification.onCertificationDecided;
 
+const jobs = require("./jobs")({db});
+exports.closeExpiredJobs = jobs.closeExpiredJobs;
+
 const polls = require("./polls")({db});
 exports.onPollVote = polls.onPollVote;
 

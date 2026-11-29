@@ -7,6 +7,7 @@ import '../bindings/call_binding.dart';
 import '../bindings/chat_binding.dart';
 import '../bindings/community_binding.dart';
 import '../bindings/directory_binding.dart';
+import '../bindings/jobs_binding.dart';
 import '../bindings/dossier_binding.dart';
 import '../bindings/conversations_binding.dart';
 import '../bindings/compose_binding.dart';
@@ -43,6 +44,10 @@ import '../screens/onboarding/onboarding_screen.dart';
 import '../screens/directory/directory_screen.dart';
 import '../screens/directory/pro_detail_screen.dart';
 import '../screens/directory/pro_edit_screen.dart';
+import '../screens/jobs/job_compose_screen.dart';
+import '../screens/jobs/job_detail_screen.dart';
+import '../screens/jobs/job_mine_screen.dart';
+import '../screens/jobs/jobs_screen.dart';
 import '../screens/demarches/dossier_detail_screen.dart';
 import '../screens/demarches/dossier_tracking_screen.dart';
 import '../screens/demarches/structure_demarches_screen.dart';
@@ -137,6 +142,29 @@ class AppPages {
       name: AppRoutes.directoryEdit,
       page: () => const ProEditScreen(),
       binding: DirectoryBinding(),
+      transition: Transition.cupertino,
+    ),
+    GetPage(
+      name: AppRoutes.jobs,
+      page: () => const JobsScreen(),
+      binding: JobsBinding(),
+      transition: Transition.cupertino,
+      transitionDuration: const Duration(milliseconds: 320),
+    ),
+    GetPage(
+      name: AppRoutes.jobDetail,
+      page: () => const JobDetailScreen(),
+      transition: Transition.cupertino,
+    ),
+    GetPage(
+      name: AppRoutes.jobCompose,
+      page: () => const JobComposeScreen(),
+      binding: JobComposeBinding(),
+      transition: Transition.downToUp,
+    ),
+    GetPage(
+      name: AppRoutes.jobMine,
+      page: () => const JobMineScreen(),
       transition: Transition.cupertino,
     ),
     GetPage(

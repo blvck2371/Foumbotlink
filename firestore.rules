@@ -1181,6 +1181,55 @@ service cloud.firestore {
     // NotificationService.checkAppUpdate. Lecture seule côté client,
     // jamais écrite que depuis la console/l'Admin SDK.
     // -----------------------------------------------------------------
+    // -----------------------------------------------------------------
+    // Emploi : offres et appels à candidatures (lib/models/job_offer.dart)
+    //
+    // Lecture libre : les habitants consultent, même sans compte.
+    // Publication réservée aux structures certifiées. L'auteur peut
+    // seulement clôturer (open → false) ou supprimer ; le contenu ne se
+    // retouche pas. functions/jobs.js ferme les offres échues.
+    // -----------------------------------------------------------------
+    function validJob(d) {
+      return d.keys().hasAll(['kind', 'title', 'description', 'howToApply',
+          'location', 'authorUid', 'authorName', 'endsAt', 'createdAt',
+          'random', 'open'])
+        && d.keys().hasOnly(['kind', 'title', 'description', 'howToApply',
+          'location', 'contract', 'authorUid', 'authorName',
+          'authorPhotoUrl', 'endsAt', 'createdAt', 'random', 'open'])
+        && d.kind in ['offer', 'call']
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 100
+        && d.description is string && d.description.size() >= 20
+        && d.description.size() <= 3000
+        && d.howToApply is string && d.howToApply.size() > 0
+        && d.howToApply.size() <= 500
+        && d.location is string && d.location.size() <= 80
+        && (!('contract' in d)
+            || d.contract in ['cdi', 'cdd', 'stage', 'mission', 'benevolat',
+                              'autre'])
+        && d.authorName is string && d.authorName.size() > 0
+        && (!('authorPhotoUrl' in d) || d.authorPhotoUrl is string)
+        && d.random is number && d.random >= 0 && d.random < 1
+        && d.open == true
+        && d.createdAt == request.time
+        && d.endsAt is timestamp
+        && d.endsAt > request.time
+        && d.endsAt <= request.time + duration.value(61, 'd');
+    }
+
+    match /jobs/{jobId} {
+      allow read: if true;
+      allow create: if isVerifiedStructure()
+        && request.resource.data.authorUid == request.auth.uid
+        && validJob(request.resource.data);
+      allow update: if request.auth != null
+        && resource.data.authorUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['open'])
+        && request.resource.data.open == false;
+      allow delete: if request.auth != null
+        && resource.data.authorUid == request.auth.uid;
+    }
+
     match /config/{docId} {
       allow read: if request.auth != null;
     }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 enum AppFeatureId {
   venteAchat,
   annuaire,
+  emploi,
   demarches,
   communaute,
   messages,
@@ -84,6 +85,13 @@ class AppFeature {
       title: 'Annuaire',
       subtitle: 'Artisans et professionnels notés par les habitants',
       icon: Icons.contact_phone_outlined,
+      section: AppFeatureSection.community,
+    ),
+    AppFeature(
+      id: AppFeatureId.emploi,
+      title: 'Emploi',
+      subtitle: 'Offres et appels à candidatures des structures',
+      icon: Icons.work_outline,
       section: AppFeatureSection.community,
     ),
     AppFeature(

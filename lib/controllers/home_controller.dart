@@ -1339,6 +1339,11 @@ class HomeController extends GetxController {
       Get.toNamed(AppRoutes.directory);
       return;
     }
+    if (feature.id == AppFeatureId.emploi) {
+      // Consultable sans compte, comme l'annuaire.
+      Get.toNamed(AppRoutes.jobs);
+      return;
+    }
     if (feature.id == AppFeatureId.communaute) {
       ProfileGate.ensure(reason: 'Pour rejoindre la communauté').then((ok) {
         if (ok) Get.toNamed(AppRoutes.community);
