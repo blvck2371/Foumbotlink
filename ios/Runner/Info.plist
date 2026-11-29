@@ -26,6 +26,21 @@
 		<string>????</string>
 		<key>CFBundleVersion</key>
 		<string>$(FLUTTER_BUILD_NUMBER)</string>
+		<!-- Connexion par téléphone (Firebase Auth) : sans push silencieuse
+		     APNs, Firebase vérifie l'app par un reCAPTCHA ouvert dans Safari,
+		     qui revient dans l'app par ce schéma (GOOGLE_APP_ID encodé).
+		     Sans lui, l'envoi du code SMS échoue sur iPhone. -->
+		<key>CFBundleURLTypes</key>
+		<array>
+			<dict>
+				<key>CFBundleTypeRole</key>
+				<string>Editor</string>
+				<key>CFBundleURLSchemes</key>
+				<array>
+					<string>app-1-141324093576-ios-54f2ee6b8ee065ae88773d</string>
+				</array>
+			</dict>
+		</array>
 		<key>LSRequiresIPhoneOS</key>
 		<true/>
 		<!-- Appels entrants : réveil par push VoIP/silencieux, audio WebRTC en
