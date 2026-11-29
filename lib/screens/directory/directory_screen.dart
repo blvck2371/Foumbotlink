@@ -9,6 +9,7 @@ import '../../theme/theme_controller.dart';
 import '../../widgets/foumbot_app_bar.dart';
 import '../../widgets/foumbot_loader.dart';
 import 'directory_widgets.dart';
+import '../../widgets/verified_badge.dart';
 
 /// Annuaire des professionnels de la commune : on cherche un métier
 /// (frigoriste, électricien…), les mieux notés et les plus recommandés
@@ -365,10 +366,10 @@ class _ProCard extends StatelessWidget {
                     Row(
                       children: [
                         Flexible(
-                          child: Text(
-                            listing.name,
+                          child: NameWithBadge(
+                            name: listing.name,
+                            uid: listing.id,
                             maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.spaceGrotesk(
                               fontSize: 16.5,
                               fontWeight: FontWeight.w700,

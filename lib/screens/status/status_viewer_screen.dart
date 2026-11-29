@@ -17,6 +17,7 @@ import '../../widgets/confirm_dialog.dart';
 import '../../widgets/feed_image.dart';
 import '../../widgets/report_sheet.dart';
 import '../../widgets/user_avatar.dart';
+import '../../widgets/verified_badge.dart';
 
 /// Ouvre les statuts d'une personne en plein écran, à partir de [initialIndex].
 ///
@@ -973,10 +974,10 @@ class _Header extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        status.authorName,
+                      NameWithBadge(
+                        name: status.authorName,
+                        uid: status.authorUid,
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.manrope(
                           fontWeight: FontWeight.w700,
                           color: AppColors.white,
@@ -1208,8 +1209,9 @@ class _ViewersSheetState extends State<_ViewersSheet> {
                                 photoUrl: viewer.photoUrl,
                                 radius: 18,
                               ),
-                              title: Text(
-                                viewer.name,
+                              title: NameWithBadge(
+                                name: viewer.name,
+                                uid: viewer.uid,
                                 style: GoogleFonts.manrope(
                                   color: AppColors.white,
                                   fontWeight: FontWeight.w600,

@@ -13,6 +13,7 @@ import '../../theme/theme_controller.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/foumbot_app_bar.dart';
 import '../../widgets/user_avatar.dart';
+import '../../widgets/verified_badge.dart';
 import 'live_widgets.dart';
 import '../../utils/image_url.dart';
 
@@ -337,10 +338,10 @@ class _LiveCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 6),
                         Expanded(
-                          child: Text(
-                            live.hostName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          child: NameWithBadge(
+                            name: live.hostName,
+                            uid: live.hostUid,
+                            badgeSize: 12,
                             style: GoogleFonts.manrope(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,

@@ -749,10 +749,11 @@ class _FeedCard extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              if (item.authorVerified) ...[
-                                const SizedBox(width: 5),
-                                const VerifiedBadge.small(),
-                              ],
+                              VerifiedMark(
+                                uid: item.authorUid,
+                                hint: item.authorVerified,
+                                gap: 5,
+                              ),
                             ],
                           ),
                           Text(
@@ -1048,8 +1049,9 @@ class _MarketFeedCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          item.sellerName,
+                        NameWithBadge(
+                          name: item.sellerName,
+                          uid: item.sellerUid,
                           style: GoogleFonts.manrope(
                             fontWeight: FontWeight.w800,
                             color: ink,
@@ -1456,8 +1458,10 @@ class _AccountSection extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          profile.displayName,
+                        NameWithBadge(
+                          name: profile.displayName,
+                          uid: profile.uid,
+                          hint: profile.verified,
                           style: GoogleFonts.manrope(
                             fontWeight: FontWeight.w700,
                             color: ink,

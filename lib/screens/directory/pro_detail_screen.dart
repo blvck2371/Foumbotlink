@@ -19,6 +19,7 @@ import '../../widgets/feed_image.dart';
 import '../../widgets/foumbot_loader.dart';
 import '../../widgets/post_image_viewer.dart';
 import 'directory_widgets.dart';
+import '../../widgets/verified_badge.dart';
 
 /// Fiche d'un professionnel : coordonnées, note, avis des habitants.
 ///
@@ -259,8 +260,11 @@ class _ProDetailScreenState extends State<ProDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                pro.name,
+              NameWithBadge(
+                name: pro.name,
+                uid: pro.id,
+                maxLines: 2,
+                badgeSize: 18,
                 style: GoogleFonts.spaceGrotesk(
                   fontSize: 22,
                   fontWeight: FontWeight.w700,

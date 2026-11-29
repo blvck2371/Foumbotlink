@@ -306,7 +306,34 @@ class UserProfileService extends GetxService {
   /// c'est une copie figée à la publication : un compte certifié après coup
   /// (ou avant l'ajout du champ) resterait sans badge sur ses anciens
   /// posts. On relit donc la source de vérité, `users/{uid}.verified`.
-  final _verifiedCache = <String, bool>{};
+  final _verifiedCache = <String, bool>{}.obs;
+
+  /// Statut certifié connu de [uid] — réactif : lu dans un `Obx`, il
+  /// redessine le badge dès que la lecture aboutit. `null` tant qu'il
+  /// n'est pas connu ; demandez-le avec [requestVerified].
+  bool? verifiedOf(String uid) {
+    final me = profile.value;
+    if (me != null && me.uid == uid) return me.verified;
+    return _verifiedCache[uid];
+  }
+
+  final _pendingVerified = <String>{};
+  Timer? _verifiedBatch;
+
+  /// Demande le statut de [uid] sans attendre : les demandes faites
+  /// pendant le même affichage (une liste de commentaires, un live) sont
+  /// regroupées en une seule lecture par paquet de 10.
+  void requestVerified(String uid) {
+    if (uid.isEmpty || _verifiedCache.containsKey(uid)) return;
+    if (!_auth.isSignedIn) return;
+    if (!_pendingVerified.add(uid)) return;
+    _verifiedBatch ??= Timer(const Duration(milliseconds: 60), () {
+      _verifiedBatch = null;
+      final batch = _pendingVerified.toList();
+      _pendingVerified.clear();
+      unawaited(verifiedFor(batch));
+    });
+  }
 
   /// Résout le statut certifié de [uids] en groupant les lectures par 10
   /// (limite d'un `whereIn`), sans jamais relire un uid déjà connu.

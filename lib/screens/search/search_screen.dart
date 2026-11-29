@@ -779,6 +779,11 @@ class _PostTile extends StatelessWidget {
                           highlight: p.hl(p.body(size: 13)),
                         ),
                       ),
+                      VerifiedMark(
+                        uid: post.authorUid,
+                        hint: post.authorVerified,
+                        size: 12,
+                      ),
                       Text(
                         ' · ${_ago(post.publishedAt)}',
                         style: p.body(size: 13),
@@ -1132,11 +1137,21 @@ class _LiveCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  HighlightedText(
-                    live.hostName,
-                    tokens: tokens,
-                    style: name,
-                    highlight: name.copyWith(color: AppColors.orangeSoft),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: HighlightedText(
+                          live.hostName,
+                          tokens: tokens,
+                          style: name,
+                          highlight: name.copyWith(
+                            color: AppColors.orangeSoft,
+                          ),
+                        ),
+                      ),
+                      VerifiedMark(uid: live.hostUid, size: 12),
+                    ],
                   ),
                   if (live.title.trim().isNotEmpty)
                     HighlightedText(

@@ -15,6 +15,7 @@ import '../../widgets/confirm_dialog.dart';
 import '../../widgets/foumbot_loader.dart';
 import '../../widgets/user_avatar.dart';
 import 'live_widgets.dart';
+import '../../widgets/verified_badge.dart';
 
 /// L'antenne : aperçu, titre, « Passer en direct », puis le live et son
 /// bilan.
@@ -273,6 +274,7 @@ class _OnAir extends StatelessWidget {
                   Flexible(
                     child: LiveHostCapsule(
                       name: live?.hostName ?? feed.me.name,
+                      uid: feed.me.uid,
                       photo: feed.me.photo,
                       likes: feed.likes.value,
                     ),
@@ -1041,10 +1043,10 @@ class _RequestBanner extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              requests.first.name,
+                            NameWithBadge(
+                              name: requests.first.name,
+                              uid: requests.first.uid,
                               maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.manrope(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w800,

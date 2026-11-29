@@ -1540,11 +1540,15 @@ class _MessageBubbleState extends State<_MessageBubble> {
                               photoUrl: data.photos[uid],
                               radius: 20,
                             ),
-                            title: Text(
-                              name,
-                              style: GoogleFonts.manrope(
-                                fontWeight: FontWeight.w600,
-                                color: ink,
+                            title: Align(
+                              alignment: Alignment.centerLeft,
+                              child: NameWithBadge(
+                                name: name,
+                                uid: uid,
+                                style: GoogleFonts.manrope(
+                                  fontWeight: FontWeight.w600,
+                                  color: ink,
+                                ),
                               ),
                             ),
                             onTap: () async {

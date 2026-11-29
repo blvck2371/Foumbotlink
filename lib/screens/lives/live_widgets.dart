@@ -10,6 +10,7 @@ import '../../controllers/live_feed.dart';
 import '../../models/live_session.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/user_avatar.dart';
+import '../../widgets/verified_badge.dart';
 
 /// Rouge « en direct » (voir [AppColors.live]).
 const liveRed = AppColors.live;
@@ -193,10 +194,9 @@ class LiveHostChip extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  live.hostName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                NameWithBadge(
+                  name: live.hostName,
+                  uid: live.hostUid,
                   style: GoogleFonts.manrope(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
@@ -321,6 +321,10 @@ class _CommentRow extends StatelessWidget {
                                 ? AppColors.orangeSoft
                                 : AppColors.white.withValues(alpha: 0.75),
                           ),
+                        ),
+                        WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: VerifiedMark(uid: comment.uid, size: 12),
                         ),
                         if (isHost)
                           TextSpan(
@@ -835,6 +839,7 @@ class _StageCell extends StatelessWidget {
                             ),
                           ),
                         ),
+                        VerifiedMark(uid: tile.uid, size: 12),
                       ],
                     ),
                   ),
@@ -932,6 +937,7 @@ class LiveHostCapsule extends StatelessWidget {
   const LiveHostCapsule({
     super.key,
     required this.name,
+    this.uid,
     required this.likes,
     this.photo,
     this.trailing,
@@ -939,6 +945,9 @@ class LiveHostCapsule extends StatelessWidget {
   });
 
   final String name;
+
+  /// Compte de l'hôte, pour son badge certifié.
+  final String? uid;
   final String? photo;
   final int likes;
   final Widget? trailing;
@@ -961,10 +970,9 @@ class LiveHostCapsule extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  NameWithBadge(
+                    name: name,
+                    uid: uid,
                     style: GoogleFonts.manrope(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w800,

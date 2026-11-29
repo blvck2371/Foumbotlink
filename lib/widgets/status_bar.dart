@@ -9,6 +9,7 @@ import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import 'status_ring.dart';
 import 'user_avatar.dart';
+import 'verified_badge.dart';
 
 /// Barre de statuts en tête de l'accueil, à la façon d'Instagram.
 ///
@@ -185,11 +186,13 @@ class _StatusBubbleTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          NameWithBadge(
+            name: label,
+            // « Votre statut » n'est pas un nom : pas de badge.
+            uid: bubble.isMine ? null : bubble.authorUid,
+            badgeSize: 11,
             textAlign: TextAlign.center,
+            mainAxisAlignment: MainAxisAlignment.center,
             style: GoogleFonts.manrope(
               fontSize: 11.5,
               fontWeight: bubble.hasUnseen ? FontWeight.w700 : FontWeight.w500,

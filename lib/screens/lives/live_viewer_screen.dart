@@ -20,6 +20,7 @@ import '../../widgets/confirm_dialog.dart';
 import '../../widgets/foumbot_loader.dart';
 import '../../widgets/report_sheet.dart';
 import '../../widgets/user_avatar.dart';
+import '../../widgets/verified_badge.dart';
 import 'live_widgets.dart';
 import '../../utils/image_url.dart';
 
@@ -521,6 +522,7 @@ class _TopBar extends StatelessWidget {
               Flexible(
                 child: LiveHostCapsule(
                   name: live.hostName,
+                  uid: live.hostUid,
                   photo: live.hostPhoto,
                   likes: feed?.likes.value ?? live.likes,
                   trailing: _FollowButton(hostUid: live.hostUid),
@@ -590,11 +592,15 @@ class _TopBar extends StatelessWidget {
                       photoUrl: v.photo,
                       radius: 18,
                     ),
-                    title: Text(
-                      v.name,
-                      style: GoogleFonts.manrope(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.white,
+                    title: Align(
+                      alignment: Alignment.centerLeft,
+                      child: NameWithBadge(
+                        name: v.name,
+                        uid: v.uid,
+                        style: GoogleFonts.manrope(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.white,
+                        ),
                       ),
                     ),
                     onTap: () {
@@ -906,9 +912,15 @@ void showJoinStageSheet(LiveWatchSession session) {
         final me = feed?.myGuest;
         final waiting = me?.status == LiveGuestStatus.requested;
         final full = stage.length >= LiveRules.maxGuests;
-        final seats = <({String name, String? photo, bool host})>[
-          (name: live.hostName, photo: live.hostPhoto, host: true),
-          for (final g in stage) (name: g.name, photo: g.photo, host: false),
+        final seats = <({String uid, String name, String? photo, bool host})>[
+          (
+            uid: live.hostUid,
+            name: live.hostName,
+            photo: live.hostPhoto,
+            host: true,
+          ),
+          for (final g in stage)
+            (uid: g.uid, name: g.name, photo: g.photo, host: false),
         ];
         return Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
@@ -951,10 +963,11 @@ void showJoinStageSheet(LiveWatchSession session) {
                               radius: 24,
                             ),
                             const SizedBox(height: 6),
-                            Text(
-                              seats[i].host ? 'Hôte' : seats[i].name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            NameWithBadge(
+                              name: seats[i].host ? 'Hôte' : seats[i].name,
+                              uid: seats[i].uid,
+                              badgeSize: 12,
+                              mainAxisAlignment: MainAxisAlignment.center,
                               style: GoogleFonts.manrope(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,

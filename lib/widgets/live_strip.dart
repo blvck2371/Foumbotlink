@@ -11,6 +11,7 @@ import '../services/profile_gate.dart';
 import '../theme/app_colors.dart';
 import 'live_ring.dart';
 import 'user_avatar.dart';
+import 'verified_badge.dart';
 
 /// Bouton « LIVE » de la barre du haut, comme sur TikTok : rouge et animé
 /// quand quelqu'un est en direct, avec leur nombre ; discret sinon.
@@ -241,10 +242,11 @@ class _LiveBubble extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              Text(
-                live.hostName,
+              NameWithBadge(
+                name: live.hostName,
+                uid: live.hostUid,
+                badgeSize: 12,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.manrope(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,

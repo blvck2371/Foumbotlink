@@ -168,10 +168,11 @@ class _SavedCard extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            if (post.authorVerified) ...[
-                              const SizedBox(width: 5),
-                              const VerifiedBadge.small(),
-                            ],
+                            VerifiedMark(
+                              uid: post.authorUid,
+                              hint: post.authorVerified,
+                              gap: 5,
+                            ),
                           ],
                         ),
                         Text(

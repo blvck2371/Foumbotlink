@@ -17,6 +17,7 @@ import '../../widgets/chat_video_viewer.dart';
 import '../../widgets/foumbot_app_bar.dart';
 import '../../widgets/post_image_viewer.dart';
 import '../../widgets/user_avatar.dart';
+import '../../widgets/verified_badge.dart';
 
 class ComposeScreen extends GetView<ComposeController> {
   const ComposeScreen({super.key});
@@ -75,8 +76,9 @@ class ComposeScreen extends GetView<ComposeController> {
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: Text(
-                              profile.displayName,
+                            child: NameWithBadge(
+                              name: profile.displayName,
+                              uid: profile.uid,
                               style: GoogleFonts.manrope(
                                 fontWeight: FontWeight.w700,
                                 color: ink,
@@ -375,10 +377,10 @@ class _MentionSuggestions extends StatelessWidget {
                   photoUrl: s.photoUrl,
                   radius: 16,
                 ),
-                title: Text(
-                  s.mention.name,
+                title: NameWithBadge(
+                  name: s.mention.name,
+                  uid: s.mention.id,
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.manrope(
                     fontWeight: FontWeight.w700,
                     color: ink,

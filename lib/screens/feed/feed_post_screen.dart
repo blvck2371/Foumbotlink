@@ -360,10 +360,12 @@ class _FeedPostScreenState extends State<FeedPostScreen> {
                                         ),
                                       ),
                                     ),
-                                    if (post.authorVerified) ...[
-                                      const SizedBox(width: 5),
-                                      const VerifiedBadge(),
-                                    ],
+                                    VerifiedMark(
+                                      uid: post.authorUid,
+                                      hint: post.authorVerified,
+                                      size: 16,
+                                      gap: 5,
+                                    ),
                                   ],
                                 ),
                                 Text(
@@ -943,13 +945,17 @@ class _CommentBody extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      comment.authorName,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.manrope(
-                        fontWeight: FontWeight.w800,
-                        color: ink,
-                        fontSize: 13,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: NameWithBadge(
+                        name: comment.authorName,
+                        uid: comment.authorUid,
+                        badgeSize: 13,
+                        style: GoogleFonts.manrope(
+                          fontWeight: FontWeight.w800,
+                          color: ink,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
                   ),

@@ -13,6 +13,7 @@ import '../../widgets/foumbot_loader.dart';
 import '../../widgets/form_field_box.dart';
 import 'dossier_tracking_screen.dart';
 import 'tracking_code_scanner.dart';
+import '../../widgets/verified_badge.dart';
 
 /// Le guichet d'une structure : réceptionner un dossier, puis le faire
 /// avancer.
@@ -554,8 +555,9 @@ class _DeskDossierCard extends GetView<StructureDeskController> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      dossier.ownerName,
+                    NameWithBadge(
+                      name: dossier.ownerName,
+                      uid: dossier.ownerUid,
                       style: GoogleFonts.spaceGrotesk(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w700,

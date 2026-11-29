@@ -21,6 +21,7 @@ import '../../widgets/foumbot_loader.dart';
 import '../../widgets/safety_notice.dart';
 import 'seller_review_sheet.dart';
 import '../../utils/image_url.dart';
+import '../../widgets/verified_badge.dart';
 
 class MarketDetailScreen extends StatefulWidget {
   const MarketDetailScreen({super.key});
@@ -1064,8 +1065,9 @@ class _SellerCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      item.sellerName,
+                    NameWithBadge(
+                      name: item.sellerName,
+                      uid: item.sellerUid,
                       style: GoogleFonts.manrope(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
@@ -1175,10 +1177,11 @@ class _ReviewLine extends StatelessWidget {
               ),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
-                review.reviewerName,
+              child: NameWithBadge(
+                name: review.reviewerName,
+                uid: review.reviewerUid,
+                badgeSize: 12,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.manrope(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,

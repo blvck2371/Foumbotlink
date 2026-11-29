@@ -370,10 +370,11 @@ class _ConversationTile extends GetView<ConversationsController> {
                             ),
                           ),
                         ),
-                        if (conv.otherUserVerified) ...[
-                          const SizedBox(width: 5),
-                          const VerifiedBadge.small(),
-                        ],
+                        VerifiedMark(
+                          uid: conv.otherUid(Get.find<AuthService>().uid),
+                          hint: conv.otherUserVerified,
+                          gap: 5,
+                        ),
                       ],
                     ),
                     const SizedBox(height: 3),

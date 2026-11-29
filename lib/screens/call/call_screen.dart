@@ -6,6 +6,7 @@ import 'package:livekit_client/livekit_client.dart' hide ConnectionState;
 import '../../controllers/call_controller.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/user_avatar.dart';
+import '../../widgets/verified_badge.dart';
 
 /// Écran plein cadre pour un appel — sonnerie entrante/sortante et
 /// appel en cours, audio ou vidéo. Volontairement toujours en thème sombre
@@ -826,8 +827,9 @@ void _showInviteSheet(CallController controller) {
                           photoUrl: p.photoUrl,
                           radius: 22,
                         ),
-                        title: Text(
-                          p.name,
+                        title: NameWithBadge(
+                          name: p.name,
+                          uid: p.uid,
                           style: GoogleFonts.manrope(
                             color: AppColors.white,
                             fontWeight: FontWeight.w600,
