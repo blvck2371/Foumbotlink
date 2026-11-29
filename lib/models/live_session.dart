@@ -237,9 +237,10 @@ abstract final class LiveRules {
   static const maxTitle = 80;
   static const maxComment = 200;
 
-  /// Invités sur le panel en plus de l'hôte (aligné sur `MAX_GUESTS` de
-  /// functions/lives.js).
-  static const maxGuests = 3;
+  /// Plafond technique des invités sur le panel : la grille affiche au
+  /// plus 3 × 3 images (l'hôte + 8). La limite réelle se règle dans
+  /// Firestore — `config/lives.maxGuests`, voir `LiveService.maxGuests`.
+  static const guestsHardCap = 8;
 
   /// Cœurs envoyés d'un coup au plus : la règle RTDB refuse une hausse de
   /// plus de 30.

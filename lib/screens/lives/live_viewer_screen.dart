@@ -184,6 +184,7 @@ class _LivePage extends StatelessWidget {
           children: [
             LiveStageGrid(
               tiles: tiles,
+              capacity: (Get.find<LiveService>().maxGuests.value ?? 0) + 1,
               // Une place libre : demander à monter.
               onTapSeat: me == null && feed != null
                   ? () => showJoinStageSheet(session)
@@ -911,7 +912,8 @@ void showJoinStageSheet(LiveWatchSession session) {
         final stage = feed?.stage ?? const <LiveGuest>[];
         final me = feed?.myGuest;
         final waiting = me?.status == LiveGuestStatus.requested;
-        final full = stage.length >= LiveRules.maxGuests;
+        final limit = Get.find<LiveService>().maxGuests.value ?? 0;
+        final full = stage.length >= limit;
         final seats = <({String uid, String name, String? photo, bool host})>[
           (
             uid: live.hostUid,
@@ -950,10 +952,15 @@ void showJoinStageSheet(LiveWatchSession session) {
                 ),
               ),
               const SizedBox(height: 18),
-              Row(
+              // Jusqu'à 9 places (l'hôte + 8) : sur plusieurs lignes,
+              // quatre par ligne au plus pour garder des noms lisibles.
+              Wrap(
+                alignment: WrapAlignment.center,
+                runSpacing: 14,
                 children: [
-                  for (var i = 0; i < LiveRules.maxGuests + 1; i++)
-                    Expanded(
+                  for (var i = 0; i < limit + 1; i++)
+                    SizedBox(
+                      width: (MediaQuery.sizeOf(Get.context!).width - 40) / 4,
                       child: Column(
                         children: [
                           if (i < seats.length) ...[

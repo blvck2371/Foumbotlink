@@ -10,6 +10,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../../controllers/live_feed.dart';
 import '../../controllers/live_host_controller.dart';
 import '../../models/live_session.dart';
+import '../../services/live_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/foumbot_loader.dart';
@@ -705,6 +706,7 @@ class _HostStage extends StatelessWidget {
       ];
       return LiveStageGrid(
         tiles: tiles,
+        capacity: (Get.find<LiveService>().maxGuests.value ?? 0) + 1,
         onTapTile: (t) {
           final g = feed.guests[t.uid];
           if (g != null) unawaited(guestActions(controller, g));
@@ -834,7 +836,8 @@ void showGuestsPanel(LiveHostController controller, LiveFeed feed) {
                   .toList()
                 ..sort((a, b) => a.at.compareTo(b.at));
           final stage = feed.stage;
-          final full = stage.length >= LiveRules.maxGuests;
+          final limit = Get.find<LiveService>().maxGuests.value ?? 0;
+          final full = stage.length >= limit;
           final viewers =
               feed.viewers.values
                   .where((v) => guests[v.uid]?.onStage != true)
@@ -857,7 +860,7 @@ void showGuestsPanel(LiveHostController controller, LiveFeed feed) {
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
                 child: Text(
-                  '${stage.length}/${LiveRules.maxGuests} places occupées sur '
+                  '${stage.length}/$limit places occupées sur '
                   'le panel',
                   style: GoogleFonts.manrope(
                     fontSize: 13,

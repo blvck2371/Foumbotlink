@@ -58,11 +58,18 @@ const MAX_LIVE_MS = 4 * 60 * 60 * 1000;
 const HOST_GRACE_MS = 90 * 1000;
 
 /**
- * Invités sur le panel en même temps que l'hôte, comme le multi-invités
- * de TikTok : quatre images à l'écran au plus (grille 2 × 2), ce qu'un
- * téléphone d'entrée de gamme décode encore.
+ * Invités sur le panel en même temps que l'hôte : **réglé dans Firestore**,
+ * document `config/lives`, champ `maxGuests` — modifiable depuis la
+ * console sans republier l'app ni les fonctions. L'app lit le même champ.
+ *
+ * Plafond technique : la grille du panel affiche au plus 3 × 3 images
+ * (l'hôte + 8 invités) ; une valeur plus haute est ramenée à 8.
  */
-const MAX_GUESTS = 3;
+const LIVES_CONFIG_DOC = "config/lives";
+const GUESTS_HARD_CAP = 8;
+
+/** Durée pendant laquelle la valeur lue est réutilisée. */
+const CONFIG_CACHE_MS = 60 * 1000;
 
 /** Durée de validité d'un jeton LiveKit. */
 const TOKEN_TTL = "6h";
@@ -136,6 +143,30 @@ let liveKitFactory = () => {
 };
 
 module.exports = function lives({db, notifyUser}) {
+  let guestsCache = null;
+
+  /**
+   * Nombre d'invités autorisés sur le panel, lu dans `config/lives`.
+   * Sans valeur valable, le panel est fermé plutôt que d'inventer une
+   * limite.
+   *
+   * @return {Promise<number>}
+   */
+  async function maxGuests() {
+    if (guestsCache && Date.now() - guestsCache.at < CONFIG_CACHE_MS) {
+      return guestsCache.value;
+    }
+    const snap = await db.doc(LIVES_CONFIG_DOC).get();
+    const raw = snap.exists ? snap.data().maxGuests : undefined;
+    if (!Number.isInteger(raw) || raw < 0) {
+      throw new HttpsError("failed-precondition",
+          "Le panel n'est pas configuré (config/lives.maxGuests).");
+    }
+    const value = Math.min(raw, GUESTS_HARD_CAP);
+    guestsCache = {value, at: Date.now()};
+    return value;
+  }
+
   const rtdb = () => getDatabaseWithUrl(RTDB_URL);
   const liveKit = () => liveKitFactory();
 
@@ -422,7 +453,7 @@ module.exports = function lives({db, notifyUser}) {
   /**
    * Fait passer un spectateur à l'état voulu sur le panel, dans une
    * transaction sur tout `liveGuests/{liveId}` : deux « accepter » au même
-   * instant ne font pas monter un quatrième invité.
+   * instant ne font pas dépasser la limite du panel.
    *
    * @param {string} liveId Live.
    * @param {string} uid Spectateur.
@@ -433,6 +464,15 @@ module.exports = function lives({db, notifyUser}) {
    * @return {Promise<{before: ?object, after: ?object}>} Fiches.
    */
   async function stageTransaction(liveId, uid, next) {
+    // Lu avant la transaction ; une config absente n'empêche que de
+    // monter — quitter, retirer ou refuser restent toujours possibles.
+    let limit = null;
+    let configError = null;
+    try {
+      limit = await maxGuests();
+    } catch (err) {
+      configError = err;
+    }
     let before = null;
     let full = false;
     const ref = rtdb().ref(`liveGuests/${liveId}`);
@@ -447,7 +487,11 @@ module.exports = function lives({db, notifyUser}) {
       // car le premier passage peut voir un cache local vide ; le serveur
       // refuse alors l'écriture et relance avec la vraie valeur.
       if (after === undefined) return all;
-      if (after && after.status === "onStage" && onStage >= MAX_GUESTS) {
+      // Seule une *montée* compte : couper le micro d'un invité déjà
+      // sur le panel ne doit pas échouer si la limite a baissé depuis.
+      const goingUp = after && after.status === "onStage" &&
+        !(before && before.status === "onStage");
+      if (goingUp && (limit === null || onStage >= limit)) {
         full = true;
         return all;
       }
@@ -456,9 +500,10 @@ module.exports = function lives({db, notifyUser}) {
       else delete copy[uid];
       return Object.keys(copy).length ? copy : null;
     }, undefined, false);
+    if (full && limit === null) throw configError;
     if (full) {
       throw new HttpsError("resource-exhausted",
-          `Le panel est complet (${MAX_GUESTS} invités au plus).`);
+          `Le panel est complet (${limit} invités au plus).`);
     }
     const value = result.snapshot.val() || {};
     return {before, after: value[uid] || null};
@@ -728,7 +773,7 @@ module.exports = function lives({db, notifyUser}) {
     cleanupLivesOnce,
     LIVEKIT_SECRETS,
     LIVE_REPORT_END_THRESHOLD,
-    MAX_GUESTS,
+    maxGuests,
   };
 };
 

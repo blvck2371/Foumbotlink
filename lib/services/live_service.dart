@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:firebase_core/firebase_core.dart';
@@ -103,7 +104,28 @@ class LiveService extends GetxService {
     ever<User?>(user, apply);
   }
 
+  /// Invités autorisés sur le panel en plus de l'hôte — réglé dans
+  /// Firestore (`config/lives`, champ `maxGuests`), le même champ que lit
+  /// le serveur (functions/lives.js). `null` tant qu'il n'est pas lu, ou
+  /// s'il manque : le panel est alors traité comme fermé.
+  final maxGuests = RxnInt();
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _configSub;
+
+  void _watchConfig() {
+    _configSub?.cancel();
+    _configSub = FirebaseFirestore.instance
+        .doc('config/lives')
+        .snapshots()
+        .listen((snap) {
+          final raw = snap.data()?['maxGuests'];
+          maxGuests.value = raw is int && raw >= 0
+              ? raw.clamp(0, LiveRules.guestsHardCap)
+              : null;
+        }, onError: (Object _) {});
+  }
+
   void _watch() {
+    _watchConfig();
     _livesSub?.cancel();
     _livesSub = _db
         .ref('lives')
@@ -125,6 +147,8 @@ class LiveService extends GetxService {
   }
 
   void _stop() {
+    _configSub?.cancel();
+    _configSub = null;
     _livesSub?.cancel();
     _livesSub = null;
     lives.clear();

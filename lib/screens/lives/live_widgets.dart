@@ -685,12 +685,14 @@ class LiveStageTile {
 
 /// Le plateau d'un live : l'hôte seul en plein écran, ou, dès qu'un invité
 /// monte, une grille comme le multi-invités de TikTok — deux côte à côte,
-/// puis 2 × 2. Les places libres s'affichent ; un spectateur peut toucher
-/// l'une d'elles pour demander à monter ([onTapSeat]).
+/// puis 2 × 2, 3 × 2 et 3 × 3 (l'hôte + 8 invités au plus). Les places
+/// libres s'affichent tant que le panel n'est pas complet ; un spectateur
+/// peut toucher l'une d'elles pour demander à monter ([onTapSeat]).
 class LiveStageGrid extends StatelessWidget {
   const LiveStageGrid({
     super.key,
     required this.tiles,
+    this.capacity,
     this.onTapTile,
     this.onTapSeat,
     this.fallback,
@@ -698,11 +700,24 @@ class LiveStageGrid extends StatelessWidget {
 
   /// L'hôte d'abord, puis les invités.
   final List<LiveStageTile> tiles;
+
+  /// Places au total (l'hôte + invités autorisés) : aucune place libre
+  /// n'est dessinée au-delà. `null` : seulement de quoi compléter la
+  /// grille.
+  final int? capacity;
   final void Function(LiveStageTile tile)? onTapTile;
   final VoidCallback? onTapSeat;
 
   /// Ce qui remplace l'image de l'hôte seul quand elle manque encore.
   final Widget? fallback;
+
+  /// Colonnes et lignes de la grille pour [n] images.
+  static (int, int) layoutFor(int n) {
+    if (n <= 2) return (2, 1);
+    if (n <= 4) return (2, 2);
+    if (n <= 6) return (3, 2);
+    return (3, 3);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -720,14 +735,18 @@ class LiveStageGrid extends StatelessWidget {
             : VideoViewMirrorMode.off,
       );
     }
-    final cells = tiles.length == 2 ? 2 : 4;
+    final (cols, rows) = layoutFor(tiles.length);
+    final slots = min(
+      cols * rows,
+      max(tiles.length, capacity ?? cols * rows),
+    );
     final top = MediaQuery.paddingOf(context).top + 96;
     return ColoredBox(
       color: const Color(0xFF141414),
       child: LayoutBuilder(
         builder: (context, box) {
-          final w = box.maxWidth / 2;
-          final h = min(w * 4 / 3, (box.maxHeight - top - 120) / (cells / 2));
+          final w = box.maxWidth / cols;
+          final h = min(w * 4 / 3, (box.maxHeight - top - 120) / rows);
           Widget cell(int i) => SizedBox(
             width: w,
             height: h,
@@ -740,14 +759,18 @@ class LiveStageGrid extends StatelessWidget {
                           ? null
                           : () => onTapTile!(tiles[i]),
                     )
-                  : _EmptySeat(onTap: onTapSeat),
+                  : i < slots
+                  ? _EmptySeat(onTap: onTapSeat)
+                  : const SizedBox.shrink(),
             ),
           );
           return Column(
             children: [
               SizedBox(height: top),
-              Row(children: [cell(0), cell(1)]),
-              if (cells == 4) Row(children: [cell(2), cell(3)]),
+              for (var r = 0; r < rows; r++)
+                Row(
+                  children: [for (var c = 0; c < cols; c++) cell(r * cols + c)],
+                ),
             ],
           );
         },
