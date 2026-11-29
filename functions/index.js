@@ -1281,6 +1281,9 @@ exports.certificationStatus = certification.certificationStatus;
 exports.requestCertification = certification.requestCertification;
 exports.onCertificationDecided = certification.onCertificationDecided;
 
+const videoThumbs = require("./video_thumbs")({db});
+exports.thumbPostVideos = videoThumbs.thumbPostVideos;
+
 const jobs = require("./jobs")({db});
 exports.closeExpiredJobs = jobs.closeExpiredJobs;
 

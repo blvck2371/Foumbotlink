@@ -34,6 +34,7 @@
     "test:certification": "firebase emulators:exec --only firestore --project demo-certif \"node scripts/test_certification.js\""
   },
   "dependencies": {
+    "ffmpeg-static": "^5.3.0",
     "firebase-admin": "^14.3.0",
     "firebase-functions": "^7.3.2",
     "livekit-server-sdk": "^2.20.1"
