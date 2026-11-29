@@ -1214,6 +1214,12 @@ exports.onPostDeleted = onDocumentDeleted("posts/{postId}", async (event) => {
   }
 
   try {
+    await db.recursiveDelete(db.collection(`posts/${postId}/votes`));
+  } catch (err) {
+    logger.error(`Purge des votes de ${postId} échouée`, err);
+  }
+
+  try {
     await db.recursiveDelete(db.collection(`posts/${postId}/likeNotified`));
   } catch (err) {
     logger.error(`Purge des marqueurs de like de ${postId} échouée`, err);
@@ -1274,6 +1280,9 @@ const certification = require("./certification")({db, notifyUser});
 exports.certificationStatus = certification.certificationStatus;
 exports.requestCertification = certification.requestCertification;
 exports.onCertificationDecided = certification.onCertificationDecided;
+
+const polls = require("./polls")({db});
+exports.onPollVote = polls.onPollVote;
 
 const lives = require("./lives")({db, notifyUser});
 exports.startLive = lives.startLive;

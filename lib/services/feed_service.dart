@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
 import '../models/feed_item.dart';
+import '../models/post_poll.dart';
 import '../models/post_text.dart';
 import '../utils/local_media.dart';
 
@@ -317,6 +318,7 @@ class FeedService {
           if (m is Map) PostMention.fromMap(Map<String, dynamic>.from(m)),
       ],
       hashtags: List<String>.from(d['hashtags'] ?? const []),
+      poll: PostPoll.fromDoc(d),
     );
   }
 
@@ -379,9 +381,16 @@ class FeedService {
     List<String> localImagePaths = const [],
     List<PostVideoDraft> videos = const [],
     List<PostMention> mentions = const [],
+    PollDraft? poll,
     void Function(int index, double progress)? onVideoProgress,
   }) async {
     final docRef = _postsRef.doc();
+    final pollField = poll == null
+        ? null
+        : PostPoll.newDocField(
+            optionTexts: poll.options,
+            endsAt: DateTime.now().add(poll.duration),
+          );
 
     // L'uid de l'auteur ouvre le chemin : c'est lui que les règles
     // Storage lisent pour autoriser l'envoi (voir storage.rules).
@@ -418,11 +427,13 @@ class FeedService {
       'commentsDisabled': false,
       'hidden': false,
       'reportsCount': 0,
+      'poll': ?pollField,
     });
 
     return FeedItem(
       id: docRef.id,
       type: type,
+      poll: pollField == null ? null : PostPoll.fromDoc({'poll': pollField}),
       title: title.trim(),
       body: body.trim(),
       authorUid: authorUid,
@@ -437,6 +448,34 @@ class FeedService {
       hashtags: hashtags,
     );
   }
+
+  // -----------------------------------------------------------------------
+  // Sondages
+  // -----------------------------------------------------------------------
+
+  DocumentReference<Map<String, dynamic>> _voteRef(String postId, String uid) =>
+      _postsRef.doc(postId).collection('votes').doc(uid);
+
+  /// Le choix de [uid] sur ce sondage, ou `null` s'il n'a pas voté. Les
+  /// bulletins des autres ne sont pas lisibles (vote anonyme).
+  Future<String?> myPollVote(String postId, String uid) async {
+    final snap = await _voteRef(postId, uid).get();
+    return snap.data()?['optionId'] as String?;
+  }
+
+  /// Vote — définitif : les règles refusent toute modification, et tout
+  /// vote après la clôture. Le décompte est tenu par le serveur.
+  Future<void> votePoll(String postId, String uid, String optionId) =>
+      _voteRef(postId, uid).set({
+        'optionId': optionId,
+        'votedAt': FieldValue.serverTimestamp(),
+      });
+
+  /// Décompte en direct d'un sondage, pour la carte affichée à l'écran.
+  Stream<PostPoll?> watchPoll(String postId) => _postsRef
+      .doc(postId)
+      .snapshots()
+      .map((s) => s.exists ? PostPoll.fromDoc(s.data()!) : null);
 
   /// Republication dans le fil : nouveau document dont l'auteur est
   /// l'utilisateur courant, avec le contenu (texte + URLs d'images) de

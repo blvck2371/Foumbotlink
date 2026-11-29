@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../controllers/compose_controller.dart';
 import '../../models/feed_item.dart';
+import '../../models/post_poll.dart';
 import '../../services/mention_service.dart';
 import '../../utils/local_media.dart';
 import '../../services/user_profile_service.dart';
@@ -118,25 +119,48 @@ class ComposeScreen extends GetView<ComposeController> {
                           ],
                         ),
                       ],
+                      if (controller.canCreatePoll) ...[
+                        const SizedBox(height: 18),
+                        _PollToggle(isDark: isDark, ink: ink, muted: muted),
+                      ],
                       const SizedBox(height: 22),
-                      _SectionLabel('Titre (facultatif)', ink: ink),
+                      _SectionLabel(
+                        controller.pollEnabled.value
+                            ? 'Question du sondage'
+                            : 'Titre (facultatif)',
+                        ink: ink,
+                      ),
                       const SizedBox(height: 8),
                       FormFieldBox(
                         isDark: isDark,
                         child: TextField(
+                          // Question d'un sondage publié : figée, les votes
+                          // déjà exprimés y répondent.
+                          readOnly: controller.isEditingPoll,
                           controller: controller.titleCtrl,
                           style: GoogleFonts.manrope(
                             color: ink,
                             fontWeight: FontWeight.w700,
                           ),
                           decoration: InputDecoration.collapsed(
-                            hintText: 'Donnez un titre, ou laissez vide',
+                            hintText: controller.pollEnabled.value
+                                ? 'Par exemple : quel jour pour la réunion ?'
+                                : 'Donnez un titre, ou laissez vide',
                             hintStyle: GoogleFonts.manrope(color: muted),
                           ),
                         ),
                       ),
+                      if (controller.pollEnabled.value) ...[
+                        const SizedBox(height: 18),
+                        _PollEditor(isDark: isDark, ink: ink, muted: muted),
+                      ],
                       const SizedBox(height: 18),
-                      _SectionLabel('Message', ink: ink),
+                      _SectionLabel(
+                        controller.pollEnabled.value
+                            ? 'Message (facultatif)'
+                            : 'Message',
+                        ink: ink,
+                      ),
                       const SizedBox(height: 8),
                       FormFieldBox(
                         isDark: isDark,
@@ -663,5 +687,154 @@ class _VideoTile extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+
+/// Interrupteur « Ajouter un sondage » — affiché aux seules structures
+/// certifiées.
+class _PollToggle extends GetView<ComposeController> {
+  const _PollToggle({
+    required this.isDark,
+    required this.ink,
+    required this.muted,
+  });
+
+  final bool isDark;
+  final Color ink;
+  final Color muted;
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final on = controller.pollEnabled.value;
+      return FormFieldBox(
+        isDark: isDark,
+        child: Row(
+          children: [
+            Icon(
+              Icons.poll_outlined,
+              color: on ? AppColors.orange : muted,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Sondage',
+                    style: GoogleFonts.manrope(
+                      fontWeight: FontWeight.w700,
+                      color: ink,
+                    ),
+                  ),
+                  Text(
+                    'Faites voter la population sur une question',
+                    style: GoogleFonts.manrope(fontSize: 12, color: muted),
+                  ),
+                ],
+              ),
+            ),
+            Switch(
+              value: on,
+              activeThumbColor: AppColors.orange,
+              onChanged: controller.setPollEnabled,
+            ),
+          ],
+        ),
+      );
+    });
+  }
+}
+
+/// Les choix du sondage et sa durée.
+class _PollEditor extends GetView<ComposeController> {
+  const _PollEditor({
+    required this.isDark,
+    required this.ink,
+    required this.muted,
+  });
+
+  final bool isDark;
+  final Color ink;
+  final Color muted;
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final ctrls = controller.pollOptionCtrls;
+      final canRemove = ctrls.length > PostPoll.minOptions;
+      final problem = controller.pollProblem;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _SectionLabel('Choix', ink: ink),
+          const SizedBox(height: 8),
+          for (var i = 0; i < ctrls.length; i++) ...[
+            FormFieldBox(
+              isDark: isDark,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: ObjectKey(ctrls[i]),
+                      controller: ctrls[i],
+                      maxLength: PostPoll.maxOptionLength,
+                      style: GoogleFonts.manrope(color: ink),
+                      decoration: InputDecoration.collapsed(
+                        hintText: 'Choix ${i + 1}',
+                        hintStyle: GoogleFonts.manrope(color: muted),
+                      ).copyWith(counterText: ''),
+                    ),
+                  ),
+                  if (canRemove)
+                    IconButton(
+                      tooltip: 'Retirer ce choix',
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(Icons.close, size: 18, color: muted),
+                      onPressed: () => controller.removePollOption(i),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (controller.canAddPollOption)
+            TextButton.icon(
+              onPressed: controller.addPollOption,
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Ajouter un choix'),
+            ),
+          const SizedBox(height: 10),
+          _SectionLabel('Durée', ink: ink),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (label, duration) in PostPoll.durations)
+                ChoiceChip(
+                  label: Text(label),
+                  selected: controller.pollDuration.value == duration,
+                  onSelected: (_) => controller.pollDuration.value = duration,
+                ),
+            ],
+          ),
+          if (problem != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              problem,
+              style: GoogleFonts.manrope(fontSize: 12, color: muted),
+            ),
+          ],
+          const SizedBox(height: 6),
+          Text(
+            'Le vote est anonyme et définitif. Le sondage ne pourra plus '
+            'être modifié une fois publié.',
+            style: GoogleFonts.manrope(fontSize: 12, color: muted),
+          ),
+        ],
+      );
+    });
   }
 }

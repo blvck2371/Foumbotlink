@@ -17,6 +17,7 @@ import '../../widgets/foumbot_loader.dart';
 import '../../widgets/post_actions_menu.dart';
 import '../../widgets/post_body_text.dart';
 import '../../widgets/post_media.dart';
+import '../../widgets/post_poll_view.dart';
 import '../../widgets/post_video.dart';
 import '../../widgets/repost_banner.dart';
 import '../../widgets/user_avatar.dart';
@@ -421,6 +422,14 @@ class _FeedPostScreenState extends State<FeedPostScreen> {
                         style: (textTheme.bodyLarge ?? const TextStyle())
                             .copyWith(color: muted, height: 1.5),
                       ),
+                    if (post.hasPoll) ...[
+                      const SizedBox(height: 14),
+                      PostPollView(
+                        key: ValueKey('poll_${post.id}'),
+                        post: post,
+                        isDark: isDark,
+                      ),
+                    ],
                     if (post.hasVideo) ...[
                       const SizedBox(height: 14),
                       PostVideos(
@@ -485,6 +494,9 @@ class _FeedPostScreenState extends State<FeedPostScreen> {
                                 : () => _commentFocus.requestFocus(),
                           ),
                         ),
+                        // Un sondage ne se republie pas : la copie
+                        // n'emporterait que la question, sans les choix.
+                        if (!post.hasPoll)
                         Expanded(
                           child: _ActionButton(
                             icon: Icons.repeat_rounded,

@@ -10,6 +10,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../models/feed_item.dart';
+import '../models/post_poll.dart';
 import '../models/post_text.dart';
 import '../models/video_compression_policy.dart';
 import '../services/auth_service.dart';
@@ -107,6 +108,71 @@ class ComposeController extends GetxController {
 
   bool get canPublishOfficialContent =>
       _profiles.profile.value?.accountType.canPublishOfficialContent ?? false;
+
+  // ---------------------------------------------------------------------
+  // Sondage — structures certifiées seulement
+  // ---------------------------------------------------------------------
+
+  /// Seule une structure certifiée peut publier un sondage (les règles
+  /// Firestore refusent les autres), et seulement à la création : un
+  /// sondage publié ne se modifie plus.
+  bool get canCreatePoll {
+    final p = _profiles.profile.value;
+    return !isEditing &&
+        p != null &&
+        p.accountType.canPublishOfficialContent &&
+        p.verified;
+  }
+
+  final pollEnabled = false.obs;
+  final pollOptionCtrls = <TextEditingController>[].obs;
+  final pollDuration = PostPoll.durations[2].$2.obs;
+
+  /// En édition d'un sondage : la question (le titre) est figée, sinon
+  /// les votes déjà exprimés porteraient sur une autre question.
+  bool get isEditingPoll => editing?.hasPoll ?? false;
+
+  void setPollEnabled(bool on) {
+    pollEnabled.value = on;
+    if (on && pollOptionCtrls.isEmpty) {
+      addPollOption();
+      addPollOption();
+    }
+    _bumpFormTick();
+  }
+
+  bool get canAddPollOption => pollOptionCtrls.length < PostPoll.maxOptions;
+
+  void addPollOption() {
+    if (!canAddPollOption) return;
+    pollOptionCtrls.add(TextEditingController()..addListener(_bumpFormTick));
+    _bumpFormTick();
+  }
+
+  void removePollOption(int index) {
+    if (pollOptionCtrls.length <= PostPoll.minOptions) return;
+    pollOptionCtrls.removeAt(index).dispose();
+    _bumpFormTick();
+  }
+
+  List<String> get _pollTexts => [
+    for (final c in pollOptionCtrls)
+      if (c.text.trim().isNotEmpty) c.text.trim(),
+  ];
+
+  /// Ce qui manque au sondage pour être publié, ou `null` s'il est prêt.
+  String? get pollProblem {
+    _formTick.value;
+    if (!pollEnabled.value) return null;
+    if (titleCtrl.text.trim().isEmpty) return 'Écrivez la question en titre.';
+    final texts = _pollTexts;
+    if (texts.length < PostPoll.minOptions) {
+      return 'Il faut au moins ${PostPoll.minOptions} choix.';
+    }
+    final lower = texts.map((t) => t.toLowerCase()).toSet();
+    if (lower.length != texts.length) return 'Deux choix sont identiques.';
+    return null;
+  }
 
   int get totalImages => existingImageUrls.length + images.length;
 
@@ -413,6 +479,7 @@ class ComposeController extends GetxController {
     _formTick.value;
     final hasText =
         bodyCtrl.text.trim().isNotEmpty || titleCtrl.text.trim().isNotEmpty;
+    if (pollEnabled.value && pollProblem != null) return false;
     return (hasText || totalImages > 0 || hasVideo) && !isPublishing.value;
   }
 
@@ -424,7 +491,8 @@ class ComposeController extends GetxController {
       return titleCtrl.text.trim().isNotEmpty ||
           bodyCtrl.text.trim().isNotEmpty ||
           images.isNotEmpty ||
-          newVideos.isNotEmpty;
+          newVideos.isNotEmpty ||
+          _pollTexts.isNotEmpty;
     }
     return titleCtrl.text.trim() != post.title ||
         bodyCtrl.text.trim() != post.body ||
@@ -490,6 +558,9 @@ class ComposeController extends GetxController {
         localImagePaths: images,
         videos: videos,
         mentions: mentions,
+        poll: pollEnabled.value && canCreatePoll
+            ? PollDraft(options: _pollTexts, duration: pollDuration.value)
+            : null,
         onVideoProgress: _onUploadProgress,
       );
     } on _VideoTooLarge catch (e) {
@@ -528,6 +599,9 @@ class ComposeController extends GetxController {
   @override
   void onClose() {
     _mentionTimer?.cancel();
+    for (final c in pollOptionCtrls) {
+      c.dispose();
+    }
     titleCtrl.dispose();
     bodyCtrl.dispose();
     super.onClose();

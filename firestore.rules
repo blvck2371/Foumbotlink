@@ -363,9 +363,16 @@ service cloud.firestore {
       allow read: if true;
 
       allow create: if request.auth != null
-        && request.resource.data.authorUid == request.auth.uid;
+        && request.resource.data.authorUid == request.auth.uid
+        // Sondage : structures certifiées seulement, sans décompte
+        // fourni par le client (voir functions/polls.js).
+        && (!('poll' in request.resource.data)
+            || (isVerifiedStructure()
+                && validNewPoll(request.resource.data)));
 
-      // L'auteur peut modifier son post librement. Un autre utilisateur ne
+      // L'auteur peut modifier son post librement — sauf son sondage :
+      // ni ajouté, ni retiré, ni retouché après coup (le décompte n'est
+      // écrit que par le serveur). Un autre utilisateur ne
       // peut toucher qu'au compteur de likes (setLike) ou à celui des
       // commentaires (addComment, appelé par l'auteur du commentaire, pas
       // forcément celui du post) — jamais au titre, corps ou auteur.
@@ -376,7 +383,11 @@ service cloud.firestore {
       // arbitraire. `likedBy` a disparu du document.
       allow update: if request.auth != null
         && (
-          resource.data.authorUid == request.auth.uid
+          (
+            resource.data.authorUid == request.auth.uid
+            && !request.resource.data.diff(resource.data).affectedKeys()
+                 .hasAny(['poll'])
+          )
           || (
             request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['likesCount'])
@@ -400,6 +411,20 @@ service cloud.firestore {
 
       allow delete: if request.auth != null
         && resource.data.authorUid == request.auth.uid;
+
+      // Bulletins de vote d'un sondage : un par personne, définitif,
+      // seulement avant la clôture et pour un choix existant. Chacun ne
+      // lit que le sien — le vote est anonyme ; le décompte est porté par
+      // le post (functions/polls.js).
+      match /votes/{voterUid} {
+        allow get: if request.auth != null && request.auth.uid == voterUid;
+        allow create: if request.auth != null
+          && request.auth.uid == voterUid
+          && request.resource.data.keys().hasOnly(['optionId', 'votedAt'])
+          && request.resource.data.votedAt == request.time
+          && pollAcceptsVote(postId, request.resource.data.optionId);
+        allow update, delete: if false;
+      }
 
       // Un document par personne ayant aimé — c'est *la* source de vérité
       // du like. Chacun ne peut poser ou retirer que le sien, et jamais le
@@ -450,6 +475,34 @@ service cloud.firestore {
     // -----------------------------------------------------------------
     // Suivi des dossiers déposés au guichet
     // -----------------------------------------------------------------
+
+    /// Sondage d'une nouvelle publication : la question (titre) est
+    /// renseignée, 2 à 6 choix, clôture dans le futur et à 31 jours au
+    /// plus, et aucun décompte.
+    function validNewPoll(post) {
+      let poll = post.poll;
+      return post.title is string
+        && post.title.size() > 0
+        && poll is map
+        && poll.keys().hasOnly(['options', 'optionIds', 'endsAt'])
+        && poll.options is list
+        && poll.options.size() >= 2
+        && poll.options.size() <= 6
+        && poll.optionIds is list
+        && poll.optionIds.size() == poll.options.size()
+        && poll.endsAt is timestamp
+        && poll.endsAt > request.time
+        && poll.endsAt < request.time + duration.value(31, 'd');
+    }
+
+    /// Le sondage du post existe, est ouvert, et propose ce choix.
+    function pollAcceptsVote(postId, optionId) {
+      let post = get(/databases/$(database)/documents/posts/$(postId)).data;
+      return 'poll' in post
+        && optionId is string
+        && optionId in post.poll.optionIds
+        && request.time < post.poll.endsAt;
+    }
 
     /// Une structure **validée** — c'est-à-dire un compte que l'équipe a
     /// vérifié. Sans cette condition, n'importe qui pourrait se déclarer

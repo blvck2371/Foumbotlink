@@ -1096,6 +1096,9 @@ class HomeController extends GetxController {
   }
 
   Future<void> repostPost(FeedItem post) async {
+    // Garde-fou : les boutons sont masqués, mais un sondage republié
+    // n'emporterait que sa question.
+    if (post.hasPoll) return;
     if (!await _ensureAuthenticated()) return;
     final profile = _profiles.profile.value;
     if (profile == null) return;

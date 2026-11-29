@@ -1,3 +1,4 @@
+import 'post_poll.dart';
 import 'post_text.dart';
 
 enum FeedType { info, annonce, post }
@@ -112,6 +113,7 @@ class FeedItem {
     this.videos = const [],
     this.mentions = const [],
     this.hashtags = const [],
+    this.poll,
     List<String>? imageUrls,
     List<FeedComment>? comments,
   }) : imageUrls = imageUrls ?? [],
@@ -168,6 +170,12 @@ class FeedItem {
   /// Hashtags du message, normalisés (`fete_foumbot`) — recherchables.
   final List<String> hashtags;
 
+  /// Sondage — seules les structures certifiées peuvent en publier. Sa
+  /// question est le [title].
+  final PostPoll? poll;
+
+  bool get hasPoll => poll != null;
+
   bool get hasImages => imageUrls.isNotEmpty;
 
   bool get hasVideo => videos.isNotEmpty;
@@ -187,7 +195,7 @@ class FeedItem {
 
   bool get isEdited => editedAt != null;
 
-  String get typeLabel => switch (type) {
+  String get typeLabel => hasPoll ? 'Sondage' : switch (type) {
     FeedType.annonce => 'Annonce',
     FeedType.info => 'Info',
     FeedType.post => 'Publication',
@@ -231,6 +239,7 @@ class FeedItem {
     List<PostVideoItem>? videos,
     List<PostMention>? mentions,
     List<String>? hashtags,
+    PostPoll? poll,
   }) {
     return FeedItem(
       id: id,
@@ -258,6 +267,7 @@ class FeedItem {
       videos: videos ?? this.videos,
       mentions: mentions ?? this.mentions,
       hashtags: hashtags ?? this.hashtags,
+      poll: poll ?? this.poll,
     );
   }
 }

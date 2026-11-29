@@ -92,7 +92,9 @@ class PostActionsMenu extends StatelessWidget {
           saved ? 'Retirer des enregistrements' : 'Enregistrer',
           saved ? AppColors.orange : ink,
         ),
-        _item(_PostAction.repost, Icons.repeat_rounded, 'Republier', ink),
+        // Un sondage ne se republie pas : la copie n'aurait pas les choix.
+        if (!post.hasPoll)
+          _item(_PostAction.repost, Icons.repeat_rounded, 'Republier', ink),
         _item(_PostAction.share, Icons.share_outlined, 'Partager', ink),
         if (isAuthor)
           _item(

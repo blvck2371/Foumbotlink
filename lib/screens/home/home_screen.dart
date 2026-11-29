@@ -18,6 +18,7 @@ import '../../widgets/feed_image.dart';
 import '../../widgets/feed_impression.dart';
 import '../../widgets/feed_skeleton.dart';
 import '../../widgets/post_media.dart';
+import '../../widgets/post_poll_view.dart';
 import '../../widgets/foumbot_app_bar.dart';
 import '../../widgets/foumbot_loader.dart';
 import '../../widgets/status_bar.dart';
@@ -827,6 +828,14 @@ class _FeedCard extends StatelessWidget {
                     color: muted,
                   ),
                 ),
+              if (item.hasPoll) ...[
+                const SizedBox(height: 10),
+                PostPollView(
+                  key: ValueKey('poll_${item.id}'),
+                  post: item,
+                  isDark: isDark,
+                ),
+              ],
               if (item.hasVideo) ...[
                 const SizedBox(height: 10),
                 PostVideos(
@@ -879,6 +888,9 @@ class _FeedCard extends StatelessWidget {
                       onTap: item.commentsDisabled ? onOpen : onComment,
                     ),
                   ),
+                  // Un sondage ne se republie pas : la copie n'aurait
+                  // que la question, sans les choix.
+                  if (!item.hasPoll)
                   Expanded(
                     child: _FeedAction(
                       icon: Icons.repeat_rounded,
