@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -5,6 +7,8 @@ import '../services/user_profile_service.dart';
 
 import '../theme/app_colors.dart';
 
+/// Badge « compte certifié » : rosette bleue à bords ondulés et coche
+/// blanche — la forme que les gens reconnaissent sur les réseaux sociaux.
 class VerifiedBadge extends StatelessWidget {
   const VerifiedBadge({super.key, this.size = 16.0});
   const VerifiedBadge.small({super.key}) : size = 14.0;
@@ -13,34 +17,59 @@ class VerifiedBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppColors.blue,
-            Color(0xFF00BCD4),
-          ],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x401E88E5),
-            blurRadius: 4,
-            spreadRadius: 0.5,
-          ),
-        ],
-      ),
-      child: Icon(
-        Icons.check,
-        size: size * 0.65,
-        color: AppColors.white,
-      ),
+    return SizedBox.square(
+      dimension: size,
+      child: const CustomPaint(painter: _VerifiedBadgePainter()),
     );
   }
+}
+
+class _VerifiedBadgePainter extends CustomPainter {
+  const _VerifiedBadgePainter();
+
+  static const _blue = Color(0xFF0866FF);
+
+  /// Nombre d'ondulations du contour.
+  static const _lobes = 8;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.shortestSide / 2;
+
+    // Contour : un cercle légèrement ondulé, r(θ) = moyenne + amplitude ×
+    // cos(n·θ), échantillonné finement pour rester lisse.
+    final rosette = Path();
+    const steps = 96;
+    final mean = r * 0.9;
+    final amp = r * 0.1;
+    for (var i = 0; i <= steps; i++) {
+      final t = i / steps * 2 * math.pi;
+      final rr = mean + amp * math.cos(_lobes * t);
+      final p = c + Offset(math.cos(t), math.sin(t)) * rr;
+      i == 0 ? rosette.moveTo(p.dx, p.dy) : rosette.lineTo(p.dx, p.dy);
+    }
+    rosette.close();
+    canvas.drawPath(rosette, Paint()..color = _blue..isAntiAlias = true);
+
+    final check = Path()
+      ..moveTo(c.dx - r * 0.38, c.dy + r * 0.02)
+      ..lineTo(c.dx - r * 0.1, c.dy + r * 0.3)
+      ..lineTo(c.dx + r * 0.4, c.dy - r * 0.28);
+    canvas.drawPath(
+      check,
+      Paint()
+        ..color = AppColors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = r * 0.2
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..isAntiAlias = true,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// Badge « certifié » d'un compte donné par son uid — affiché seulement
