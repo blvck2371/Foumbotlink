@@ -30,7 +30,16 @@ class ProEditScreen extends StatefulWidget {
 class _ProEditScreenState extends State<ProEditScreen> {
   final _service = Get.find<DirectoryService>();
   final _auth = Get.find<AuthService>();
-  final _formKey = GlobalKey<FormState>();
+  /// Le formulaire est découpé en étapes courtes : une clé de formulaire
+  /// par étape, pour ne valider que les champs affichés.
+  static const _stepTitles = [
+    'Votre activité',
+    'Vos photos',
+    'Vous contacter',
+    'Présentation',
+  ];
+  final _stepKeys = List.generate(4, (_) => GlobalKey<FormState>());
+  int _step = 0;
 
   final _name = TextEditingController();
   final _trade = TextEditingController();
@@ -105,18 +114,45 @@ class _ProEditScreenState extends State<ProEditScreen> {
     setState(() => _photos.addAll(picked.take(room).map((f) => f.path)));
   }
 
-  Future<void> _save() async {
-    if (_saving || !(_formKey.currentState?.validate() ?? false)) return;
-    if (_category == null) {
+  /// Vérifie l'étape [step] ; renvoie faux (et prévient) si elle est
+  /// incomplète.
+  bool _validateStep(int step) {
+    if (!(_stepKeys[step].currentState?.validate() ?? true)) return false;
+    if (step == 0 && _category == null) {
       Get.snackbar('Annuaire', 'Choisissez votre métier.',
           snackPosition: SnackPosition.BOTTOM);
-      return;
+      return false;
     }
-    if (_photos.isEmpty) {
+    if (step == 1 && _photos.isEmpty) {
       Get.snackbar('Annuaire', 'Ajoutez au moins une photo de votre activité.',
           snackPosition: SnackPosition.BOTTOM);
-      return;
+      return false;
     }
+    return true;
+  }
+
+  void _next() {
+    FocusScope.of(context).unfocus();
+    if (!_validateStep(_step)) return;
+    if (_step < _stepTitles.length - 1) {
+      setState(() => _step++);
+    } else {
+      _save();
+    }
+  }
+
+  /// Retour à l'étape précédente ; à la première, quitte l'écran.
+  void _previous() {
+    FocusScope.of(context).unfocus();
+    if (_step == 0) {
+      Get.back();
+    } else {
+      setState(() => _step--);
+    }
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
     setState(() => _saving = true);
     final e = _existing;
     final listing = ProListing(
@@ -238,6 +274,241 @@ class _ProEditScreenState extends State<ProEditScreen> {
     );
   }
 
+  /// « Étape 2 sur 4 · Vos photos » et une barre segmentée.
+  Widget _progress(Color ink, Color muted) {
+    final n = _stepTitles.length;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              for (var i = 0; i < n; i++) ...[
+                if (i > 0) const SizedBox(width: 6),
+                Expanded(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 250),
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: i <= _step
+                          ? AppColors.orange
+                          : muted.withValues(alpha: 0.25),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'ÉTAPE ${_step + 1} SUR $n',
+            style: GoogleFonts.manrope(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.8,
+              color: AppColors.orange,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            _stepTitles[_step],
+            style: GoogleFonts.spaceGrotesk(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: ink,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _navBar(bool isDark, Color ink) {
+    final last = _step == _stepTitles.length - 1;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+    );
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+        child: Row(
+          children: [
+            if (_step > 0) ...[
+              SizedBox(
+                height: 52,
+                child: OutlinedButton(
+                  onPressed: _saving ? null : _previous,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: ink,
+                    shape: shape,
+                    side: BorderSide(
+                      color: isDark
+                          ? AppColors.blackElevated
+                          : AppColors.black.withValues(alpha: 0.15),
+                    ),
+                  ),
+                  child: Text(
+                    'Retour',
+                    style: GoogleFonts.manrope(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+            ],
+            Expanded(
+              child: SizedBox(
+                height: 52,
+                child: FilledButton(
+                  onPressed: _saving ? null : _next,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.orangeReadable,
+                    shape: shape,
+                  ),
+                  child: _saving
+                      ? const FoumbotLoader.button()
+                      : Text(
+                          !last
+                              ? 'Continuer'
+                              : _existing == null
+                                  ? 'Publier ma fiche'
+                                  : 'Enregistrer',
+                          style: GoogleFonts.manrope(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 16,
+                          ),
+                        ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _activityStep(
+    Widget Function(String) label,
+    _FieldBuilder field,
+    Color ink,
+    Color muted,
+  ) {
+    final isDark = Get.find<ThemeController>().isDarkMode;
+    return [
+      Text(
+        'Votre fiche apparaît dans l’annuaire de la commune. '
+        'Les habitants qui vous contactent pourront vous noter.',
+        style: GoogleFonts.manrope(fontSize: 13.5, height: 1.45, color: muted),
+      ),
+      label('Nom affiché *'),
+      field(
+        _name,
+        'Ex. Froid Service Foumbot, Jean le frigoriste',
+        maxLength: 60,
+        validator: (v) =>
+            (v ?? '').trim().length < 2 ? 'Indiquez un nom' : null,
+      ),
+      label('Métier *'),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final c in ProCategory.values)
+            ChoiceChip(
+              avatar: Icon(
+                c.icon,
+                size: 16,
+                color: _category == c ? AppColors.white : ink,
+              ),
+              label: Text(c.label),
+              selected: _category == c,
+              showCheckmark: false,
+              onSelected: (_) => setState(() => _category = c),
+              selectedColor: AppColors.orangeReadable,
+              backgroundColor:
+                  isDark ? AppColors.blackElevated : AppColors.whiteSoft,
+              side: BorderSide.none,
+              labelStyle: GoogleFonts.manrope(
+                fontWeight: FontWeight.w700,
+                color: _category == c ? AppColors.white : ink,
+              ),
+            ),
+        ],
+      ),
+      label(_category == ProCategory.autre ? 'Votre métier *' : 'Spécialité'),
+      field(
+        _trade,
+        'Ex. Climatisation, chambres froides',
+        maxLength: 60,
+        validator: (v) =>
+            _category == ProCategory.autre && (v ?? '').trim().isEmpty
+                ? 'Précisez votre métier'
+                : null,
+      ),
+    ];
+  }
+
+  List<Widget> _photosStep(
+    Widget Function(String) label,
+    bool isDark,
+    Color muted,
+  ) => [
+        Text(
+          'Au moins une photo : vos réalisations, votre atelier, votre '
+          'matériel. Les habitants choisissent plus volontiers un pro qui '
+          'montre son travail. La première sert de vignette.',
+          style: GoogleFonts.manrope(fontSize: 13.5, height: 1.45, color: muted),
+        ),
+        label('Photos * (${_photos.length}/${ProListing.maxPhotos})'),
+        _photoPicker(isDark, muted),
+      ];
+
+  List<Widget> _contactStep(
+    Widget Function(String) label,
+    _FieldBuilder field,
+  ) => [
+        label('Téléphone *'),
+        field(
+          _phone,
+          'Ex. 6 77 12 34 56',
+          keyboard: TextInputType.phone,
+          validator: (v) =>
+              (v ?? '').replaceAll(RegExp(r'[^0-9]'), '').length < 8
+                  ? 'Numéro invalide'
+                  : null,
+        ),
+        label('WhatsApp (si différent)'),
+        field(
+          _whatsapp,
+          'Laisser vide si c’est le même numéro',
+          keyboard: TextInputType.phone,
+        ),
+        label('Quartier'),
+        field(_quartier, 'Ex. Centre-ville, près du marché', maxLength: 60),
+        label('Horaires'),
+        field(_hours, 'Ex. Lun–Sam, 8 h–18 h', maxLength: 60),
+      ];
+
+  List<Widget> _presentationStep(
+    Widget Function(String) label,
+    _FieldBuilder field,
+    Color muted,
+  ) => [
+        Text(
+          'Facultatif, mais une courte présentation rassure les habitants.',
+          style: GoogleFonts.manrope(fontSize: 13.5, height: 1.45, color: muted),
+        ),
+        label('Présentation'),
+        field(
+          _description,
+          'Vos services, votre expérience, vos zones d’intervention…',
+          maxLines: 6,
+          maxLength: 600,
+        ),
+      ];
+
   @override
   Widget build(BuildContext context) {
     return Obx(() {
@@ -299,138 +570,32 @@ class _ProEditScreenState extends State<ProEditScreen> {
         ),
         body: _loading
             ? const Center(child: FoumbotLoader())
-            : Form(
-                key: _formKey,
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
+            : PopScope(
+                // Le retour système recule d'une étape au lieu de quitter
+                // le formulaire et de perdre la saisie.
+                canPop: _step == 0,
+                onPopInvokedWithResult: (didPop, _) {
+                  if (!didPop) _previous();
+                },
+                child: Column(
                   children: [
-                    Text(
-                      'Votre fiche apparaît dans l’annuaire de la commune. '
-                      'Les habitants qui vous contactent pourront vous noter.',
-                      style: GoogleFonts.manrope(
-                        fontSize: 13.5,
-                        height: 1.45,
-                        color: muted,
-                      ),
-                    ),
-                    label('Nom affiché *'),
-                    field(
-                      _name,
-                      'Ex. Froid Service Foumbot, Jean le frigoriste',
-                      maxLength: 60,
-                      validator: (v) => (v ?? '').trim().length < 2
-                          ? 'Indiquez un nom'
-                          : null,
-                    ),
-                    label('Métier *'),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final c in ProCategory.values)
-                          ChoiceChip(
-                            avatar: Icon(
-                              c.icon,
-                              size: 16,
-                              color: _category == c ? AppColors.white : ink,
-                            ),
-                            label: Text(c.label),
-                            selected: _category == c,
-                            showCheckmark: false,
-                            onSelected: (_) => setState(() => _category = c),
-                            selectedColor: AppColors.orangeReadable,
-                            backgroundColor: isDark
-                                ? AppColors.blackElevated
-                                : AppColors.whiteSoft,
-                            side: BorderSide.none,
-                            labelStyle: GoogleFonts.manrope(
-                              fontWeight: FontWeight.w700,
-                              color: _category == c ? AppColors.white : ink,
-                            ),
-                          ),
-                      ],
-                    ),
-                    label(
-                      _category == ProCategory.autre
-                          ? 'Votre métier *'
-                          : 'Spécialité',
-                    ),
-                    field(
-                      _trade,
-                      'Ex. Climatisation, chambres froides',
-                      maxLength: 60,
-                      validator: (v) => _category == ProCategory.autre &&
-                              (v ?? '').trim().isEmpty
-                          ? 'Précisez votre métier'
-                          : null,
-                    ),
-                    label(
-                      'Photos de votre activité * '
-                      '(${_photos.length}/${ProListing.maxPhotos})',
-                    ),
-                    Text(
-                      'Au moins une photo : vos réalisations, votre atelier, '
-                      'votre matériel. Les habitants choisissent plus '
-                      'volontiers un pro qui montre son travail.',
-                      style: GoogleFonts.manrope(
-                        fontSize: 12.5,
-                        height: 1.4,
-                        color: muted,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    _photoPicker(isDark, muted),
-                    label('Téléphone *'),
-                    field(
-                      _phone,
-                      'Ex. 6 77 12 34 56',
-                      keyboard: TextInputType.phone,
-                      validator: (v) =>
-                          (v ?? '').replaceAll(RegExp(r'[^0-9]'), '').length < 8
-                              ? 'Numéro invalide'
-                              : null,
-                    ),
-                    label('WhatsApp (si différent)'),
-                    field(
-                      _whatsapp,
-                      'Laisser vide si c’est le même numéro',
-                      keyboard: TextInputType.phone,
-                    ),
-                    label('Quartier'),
-                    field(_quartier, 'Ex. Centre-ville, près du marché', maxLength: 60),
-                    label('Horaires'),
-                    field(_hours, 'Ex. Lun–Sam, 8 h–18 h', maxLength: 60),
-                    label('Présentation'),
-                    field(
-                      _description,
-                      'Vos services, votre expérience, vos zones d’intervention…',
-                      maxLines: 5,
-                      maxLength: 600,
-                    ),
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      height: 52,
-                      child: FilledButton(
-                        onPressed: _saving ? null : _save,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.orangeReadable,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
+                    _progress(ink, muted),
+                    Expanded(
+                      child: Form(
+                        key: _stepKeys[_step],
+                        child: ListView(
+                          key: ValueKey(_step),
+                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                          children: switch (_step) {
+                            0 => _activityStep(label, field, ink, muted),
+                            1 => _photosStep(label, isDark, muted),
+                            2 => _contactStep(label, field),
+                            _ => _presentationStep(label, field, muted),
+                          },
                         ),
-                        child: _saving
-                            ? const FoumbotLoader.button()
-                            : Text(
-                                _existing == null
-                                    ? 'Publier ma fiche'
-                                    : 'Enregistrer',
-                                style: GoogleFonts.manrope(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 16,
-                                ),
-                              ),
                       ),
                     ),
+                    _navBar(isDark, ink),
                   ],
                 ),
               ),
@@ -438,3 +603,12 @@ class _ProEditScreenState extends State<ProEditScreen> {
     });
   }
 }
+
+typedef _FieldBuilder = Widget Function(
+  TextEditingController ctrl,
+  String hint, {
+  int maxLines,
+  int? maxLength,
+  TextInputType? keyboard,
+  String? Function(String?)? validator,
+});

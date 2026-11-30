@@ -316,42 +316,56 @@ class _ProDetailScreenState extends State<ProDetailScreen> {
   }
 
   Widget _contactButtons(ProListing pro, bool isDark) {
+    // Icône au-dessus du libellé : trois boutons côte à côte sur un
+    // téléphone étroit ne laissent pas la place à une icône et un mot sur
+    // une même ligne (« Appele / r », « Messa / ge »).
     Widget button(IconData icon, String label, VoidCallback onTap,
         {bool primary = false}) {
+      final fg = primary
+          ? AppColors.white
+          : (isDark ? AppColors.white : AppColors.black);
       return Expanded(
-        child: SizedBox(
-          height: 52,
-          child: primary
-              ? FilledButton.icon(
-                  onPressed: onTap,
-                  icon: Icon(icon, size: 20),
-                  label: Text(label),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.orangeReadable,
-                    textStyle: GoogleFonts.manrope(fontWeight: FontWeight.w700),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+        child: Material(
+          color: primary ? AppColors.orangeReadable : Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: primary
+                ? BorderSide.none
+                : BorderSide(
+                    color: isDark
+                        ? AppColors.blackElevated
+                        : AppColors.black.withValues(alpha: 0.15),
+                  ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: SizedBox(
+              height: 62,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 20, color: fg),
+                  const SizedBox(height: 4),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        style: GoogleFonts.manrope(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: fg,
+                        ),
+                      ),
                     ),
                   ),
-                )
-              : OutlinedButton.icon(
-                  onPressed: onTap,
-                  icon: Icon(icon, size: 20),
-                  label: Text(label),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor:
-                        isDark ? AppColors.white : AppColors.black,
-                    textStyle: GoogleFonts.manrope(fontWeight: FontWeight.w700),
-                    side: BorderSide(
-                      color: isDark
-                          ? AppColors.blackElevated
-                          : AppColors.black.withValues(alpha: 0.15),
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                ),
+                ],
+              ),
+            ),
+          ),
         ),
       );
     }
