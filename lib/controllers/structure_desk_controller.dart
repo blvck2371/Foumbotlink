@@ -39,6 +39,10 @@ class StructureDeskController extends GetxController {
   /// sont les démarches que ce guichet a lui-même publiées.
   final selectedDemarche = Rxn<Demarche>();
 
+  /// Intitulé libre, en observable : [titleCtrl] seul n'est pas réactif,
+  /// et le bouton de réception doit s'activer dès que l'agent l'a tapé.
+  final _titleText = ''.obs;
+
   /// Les démarches de cette structure, suivies en direct : une démarche
   /// créée depuis l'écran de gestion apparaît ici sans réouvrir le
   /// guichet.
@@ -65,7 +69,7 @@ class StructureDeskController extends GetxController {
   bool get canReceive => matchedUid.value != null && _resolvedTitle.isNotEmpty;
 
   String get _resolvedTitle =>
-      selectedDemarche.value?.title ?? titleCtrl.text.trim();
+      selectedDemarche.value?.title ?? _titleText.value.trim();
 
   List<Dossier> get visible => showClosed.value
       ? dossiers
@@ -83,11 +87,15 @@ class StructureDeskController extends GetxController {
     // La recherche suit la frappe : l'agent n'a plus à appuyer sur un
     // bouton puis à attendre. Voir [_onCodeChanged].
     codeCtrl.addListener(_onCodeChanged);
+    titleCtrl.addListener(_onTitleChanged);
   }
+
+  void _onTitleChanged() => _titleText.value = titleCtrl.text;
 
   @override
   void onClose() {
     codeCtrl.removeListener(_onCodeChanged);
+    titleCtrl.removeListener(_onTitleChanged);
     codeCtrl.dispose();
     titleCtrl.dispose();
     referenceCtrl.dispose();

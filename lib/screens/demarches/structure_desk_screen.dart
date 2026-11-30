@@ -132,6 +132,14 @@ class _ReceptionCard extends GetView<StructureDeskController> {
 
   @override
   Widget build(BuildContext context) {
+    // `Obx` propre à la carte : l'`Obx` de l'écran ne suit que ce qui est
+    // lu dans *sa* closure, pas dans le `build` de ce widget. Sans lui, le
+    // bouton « Enregistrer la réception » restait grisé après le choix de
+    // la démarche ou la saisie de l'intitulé.
+    return Obx(() => _buildCard());
+  }
+
+  Widget _buildCard() {
     final matched = controller.matchedName.value;
 
     return Container(
@@ -508,7 +516,6 @@ class _DemarchePicker extends GetView<StructureDeskController> {
               isDark: isDark,
               child: TextField(
                 controller: controller.titleCtrl,
-                onChanged: (_) => controller.selectedDemarche.refresh(),
                 style: GoogleFonts.manrope(fontSize: 14, color: ink),
                 decoration: InputDecoration.collapsed(
                   hintText: 'Intitulé de la démarche',
